@@ -76,6 +76,18 @@ If you already have a built package, only the final install command is needed.
 Container build recipes are available for [Fedora](packaging/fedora/Containerfile)
 and [Ubuntu/Debian](packaging/ubuntu/Containerfile).
 
+### Arch Linux
+
+```bash
+sudo pacman -S --needed base-devel go glib2 desktop-file-utils
+./packaging/arch/build-pkg.sh
+sudo pacman -U ./dist/ARCH/shure-mv7-0.3.5-1-*.pkg.tar.zst
+sudo pacman -S --asdeps gjs gtk4 libadwaita libsoup3 libpulse  # native app and metering
+```
+
+`packaging/arch/PKGBUILD` is also usable on its own: it downloads the `v0.3.5`
+release tarball and can serve as a basis for an AUR package.
+
 ### Enable the app and panel
 
 Reconnect the microphone after installation, then start the daemon as your
@@ -238,7 +250,7 @@ systemctl --user disable --now mv7web.service  # Packaged service only
 ```
 
 Close the native app as well. To remove a packaged installation, use
-`sudo dnf remove shure-mv7` or `sudo apt remove shure-mv7`.
+`sudo dnf remove shure-mv7`, `sudo apt remove shure-mv7`, or `sudo pacman -R shure-mv7`.
 
 ## Development
 
