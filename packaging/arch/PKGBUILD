@@ -1,0 +1,55 @@
+# Maintainer: Caio Quirino
+pkgname=shure-mv7
+pkgver=0.3.5
+pkgrel=1
+pkgdesc='Unofficial Linux control app, GNOME Shell extension and daemon for the Shure MV7+ microphone'
+arch=('x86_64' 'aarch64')
+url='https://github.com/awlx/mv7-linux-support'
+license=('GPL-3.0-only')
+depends=('systemd' 'xdg-utils')
+makedepends=('go>=1.26.6' 'glib2' 'desktop-file-utils')
+optdepends=('gjs: native GNOME app and GNOME Shell extension'
+            'gtk4: native GNOME app'
+            'libadwaita: native GNOME app'
+            'libsoup3: native GNOME app'
+            'libpulse: live input metering (pactl/parec)'
+            'gnome-shell: panel extension (GNOME Shell 45-51)')
+options=('!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+_srcdir() { echo "$srcdir/mv7-linux-support-$pkgver"; }
+
+prepare() {
+  cd "$(_srcdir)"
+  export GOFLAGS='-modcacherw'
+  go mod download
+}
+
+build() {
+  cd "$(_srcdir)"
+  export CGO_ENABLED=0
+  export GOFLAGS='-trimpath -buildmode=pie -mod=readonly -modcacherw'
+  go build -ldflags='-s -w' -o mv7web ./cmd/mv7web
+}
+
+check() {
+  cd "$(_srcdir)"
+  export CGO_ENABLED=0
+  export GOFLAGS='-mod=readonly -modcacherw'
+  go test ./...
+}
+
+package() {
+  cd "$(_srcdir)"
+  install -Dm755 mv7web "$pkgdir/usr/bin/mv7web"
+  desktop-file-install --dir="$pkgdir/usr/share/applications" \
+    packaging/fedora/shure-mv7.desktop
+  install -Dm644 packaging/fedora/62-shure-mv7plus.rules \
+    "$pkgdir/usr/lib/udev/rules.d/62-shure-mv7plus.rules"
+  install -Dm644 packaging/fedora/mv7web.1 "$pkgdir/usr/share/man/man1/mv7web.1"
+  # Native app, Shell extension, schemas, icon, desktop entry, user service
+  bash packaging/gnome/stage.sh "$pkgdir" /usr
+  install -Dm644 README.md -t "$pkgdir/usr/share/doc/$pkgname"
+  install -Dm644 LICENSE -t "$pkgdir/usr/share/licenses/$pkgname"
+}
